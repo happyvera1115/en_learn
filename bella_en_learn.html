@@ -27,7 +27,8 @@
     #word-note-badge { background: none; color: #94a3b8; padding: 0; font-size: 11px; }
     #pool-area { background: none; border: 0; padding: 8px 0; }
     #typed-answer-form { margin: 12px 0 0; background: none; border: 0; padding: 8px 0; }
-    #feedback-panel { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    #unit-completion::backdrop { background: rgb(15 23 42 / .45); }
+    #feedback-panel, #unit-completion { max-height: calc(100dvh - 2rem); overflow-y: auto; }
     #word-counter { text-align: center; color: #64748b; font-size: 13px; padding: 4px 12px; }
     #shuffle-words-btn { margin: 20px auto 0; font-size: 13px; }
     #study-settings #shuffle-words-btn { display: flex; }
@@ -295,7 +296,8 @@
       <h3 id="feedback-title" class="text-2xl sm:text-3xl font-black text-slate-800 mb-1">太棒了，Bella！答對了！</h3>
       <p id="feedback-subtitle" class="text-indigo-600 font-bold text-sm sm:text-base mb-3">Awesome job! You are a superstar!</p>
       
-      <div class="my-2 flex items-center gap-3 rounded-xl bg-indigo-50 px-3 py-2 text-left">
+      <div id="answer-star-slot"></div>
+      <div id="feedback-star-card" class="my-2 flex items-center gap-3 rounded-xl bg-indigo-50 px-3 py-2 text-left">
         <img id="feedback-star-photo" width="64" height="64" alt="" class="h-16 w-16 shrink-0 rounded-lg object-cover object-top" />
         <div class="min-w-0 flex-1">
           <p class="text-xs font-bold text-indigo-700"><span id="feedback-star-name"></span> · Bella 練習站加油語</p>
@@ -353,6 +355,16 @@
       </button>
     </div>
   </div>
+
+  <dialog id="unit-completion" aria-labelledby="unit-completion-heading" aria-describedby="unit-completion-message"
+    class="m-auto w-[min(92vw,26rem)] overflow-y-auto rounded-3xl border-2 border-amber-300 bg-white p-5 text-center shadow-2xl">
+    <div aria-hidden="true" class="mb-2 text-4xl">🎉</div>
+    <h2 id="unit-completion-heading" class="text-2xl font-black text-slate-800"></h2>
+    <p id="unit-completion-message" class="mb-3 mt-1 text-sm font-bold text-slate-600"></p>
+    <div id="unit-star-slot"></div>
+    <button id="unit-completion-next" type="button" autofocus
+      class="mt-3 min-h-[48px] w-full rounded-2xl bg-indigo-600 px-4 py-3 font-bold text-white"></button>
+  </dialog>
 
   <!-- 成績與學習紀錄彈窗 -->
   <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3222,6 +3234,7 @@
         this.assistedWords = new Set();
         this.creditedWords = new Set();
         this.isMistakeReview = false;
+        this.unitSkippedAnswer = false;
       }
 
       recordMistake(word) {
@@ -3305,23 +3318,54 @@
         document.getElementById('start-mistake-practice').disabled = !entries.length;
       }
 
+      showUnitCompletion(heading, message, buttonLabel, proceed) {
+        clearTimeout(this.successReviewTimer);
+        window.speechSynthesis?.cancel();
+        this.speechSequenceToken++;
+        this.dom.feedbackCard.classList.add('hidden');
+        const dialog = document.getElementById('unit-completion');
+        document.getElementById('unit-completion-heading').textContent = heading;
+        const detail = document.getElementById('unit-completion-message');
+        detail.textContent = message;
+        detail.hidden = !message;
+        const action = document.getElementById('unit-completion-next');
+        action.textContent = buttonLabel;
+        action.onclick = () => {
+          dialog.close();
+          proceed();
+        };
+        dialog.oncancel = event => event.preventDefault();
+        this.renderFeedbackStar('unit-star-slot');
+        dialog.showModal();
+      }
+
       finishUnit() {
         if (this.inMistakeBook) {
           this.showMistakeBook();
           return;
         }
-        if (!this.isMistakeReview && this.unitMistakes.size) {
+        const advance = () => this.advanceToNextDay();
+        if (this.isMistakeReview) {
+          this.showUnitCompletion('錯題複習完成！', '', '繼續下一單元', advance);
+          return;
+        }
+        const count = this.unitMistakes.size;
+        if (!count) {
+          const message = this.unitSkippedAnswer ? '這輪練習已結束。' : '這次全部答對！';
+          this.showUnitCompletion('這個單元已完成！', message, '繼續下一單元', advance);
+          return;
+        }
+        this.showUnitCompletion('這個單元已完成！', `剛才有 ${count} 題值得再練一次。`, `開始複習 ${count} 題`, () => {
           const words = this.allWords || this.words;
           this.words = words.filter(word => this.unitMistakes.has(word.id));
           this.isMistakeReview = true;
           this.loadWord(0);
-          return;
-        }
-        this.advanceToNextDay();
+        });
       }
 
       handleNextWord() {
         if (!this.words.length) return;
+        if (!this.isSolved) this.unitSkippedAnswer = true;
         if (this.currentIndex + 1 < this.words.length) {
           // 當前天數還有單字，繼續下一題
           this.currentIndex++;
@@ -3542,7 +3586,7 @@
         this.dom.wordPhonics.textContent = wordData.phonics || '';
         this.dom.wordHint.textContent = this.currentLevel === 'advanced' ? '聽發音、讀例句，自己拼出答案。' : (wordData.hint || '');
         this.dom.wordNoteBadge.textContent = this.bank.originalExamples ? '新編練習句' : '原有練習句';
-        const scope = this.inMistakeBook ? '錯題本練習' : this.isMistakeReview ? (this.currentIndex === 0 ? '單元已完成 · 本輪錯題重做' : '本輪錯題重做') : this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
+        const scope = this.inMistakeBook ? '錯題本練習' : this.isMistakeReview ? '錯題複習' : this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
         this.dom.wordCounter.textContent = `${scope} · 第 ${this.currentIndex + 1} / ${this.words.length} 題 · ${this.currentLevel === 'advanced' ? '自由拼寫' : '選字母'}`;
         this.dom.feedbackCard.classList.add('hidden');
 
@@ -3821,44 +3865,16 @@
         this.renderWeekTabs();
         this.renderDayTabs();
 
-        const isLastWordOfDay = this.currentIndex >= this.words.length - 1;
-        const currentWeekConfig = weeksConfig.find(w => w.id === this.currentWeek);
-        const daysList = currentWeekConfig ? currentWeekConfig.days : [];
-        const currentDayIndex = daysList.indexOf(this.currentDay);
-
-        // 如果是當天最後一題，提示即將自動跳下一天
-        if (!this.inMistakeBook && !this.isMistakeReview && this.unitMistakes.size &&
-            (this.currentDay === 'unlearned' ? !this.getFilteredWords().length : isLastWordOfDay)) {
-          this.dom.feedbackEmoji.textContent = '🌟';
-          this.dom.feedbackTitle.textContent = '這個單元已完成！';
-          this.dom.feedbackSubtitle.textContent = `接下來重做剛才答錯的 ${this.unitMistakes.size} 題。`;
-          this.dom.feedbackActionBtn.textContent = '開始複習本輪錯題 ➡️';
-        } else if (isLastWordOfDay && (this.inMistakeBook || this.isMistakeReview)) {
-          this.dom.feedbackEmoji.textContent = '🌟';
-          this.dom.feedbackTitle.textContent = '這輪錯題練習完成！';
-          this.dom.feedbackSubtitle.textContent = '';
-          this.dom.feedbackActionBtn.textContent = this.inMistakeBook ? '回錯題本 ➡️' : '繼續練習 ➡️';
-        } else if (isLastWordOfDay && currentDayIndex !== -1 && this.currentDay !== 'unlearned') {
-          let nextName = '';
-          if (currentDayIndex < daysList.length - 1) {
-            const nextDayId = daysList[currentDayIndex + 1];
-            const nextDayWords = this.allWords.filter(w => w.week === this.currentWeek && w.day === nextDayId);
-            nextName = nextDayWords[0]?.dayLabel || '下一天';
-          } else {
-            nextName = '整週總複習 🏆';
-          }
-
-          this.dom.feedbackEmoji.textContent = '🎉 🌟 👑';
-          this.dom.feedbackTitle.textContent = `太棒了，Bella！${word.dayLabel || '今天'}全部過關！`;
-          this.dom.feedbackSubtitle.textContent = `All done! Ready for ${nextName}!`;
-          this.dom.feedbackActionBtn.textContent = `前進 ${nextName} ➡️`;
-        } else {
-          const praiseTemplate = PRAISES[Math.floor(Math.random() * PRAISES.length)];
-          this.dom.feedbackEmoji.textContent = '🌟 🎉 🏆';
-          this.dom.feedbackTitle.textContent = praiseTemplate.zh;
-          this.dom.feedbackSubtitle.textContent = praiseTemplate.en;
-          this.dom.feedbackActionBtn.textContent = '挑戰下一題 ➡️';
-        }
+        const isLastQuestion = this.currentDay === 'unlearned' && !this.inMistakeBook && !this.isMistakeReview
+          ? this.getFilteredWords().length === 0
+          : this.currentIndex >= this.words.length - 1;
+        const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+        this.dom.feedbackEmoji.textContent = '🌟 🎉 🏆';
+        this.dom.feedbackTitle.textContent = praise.zh;
+        this.dom.feedbackSubtitle.textContent = praise.en;
+        this.dom.feedbackActionBtn.textContent = isLastQuestion
+          ? (this.inMistakeBook ? '回錯題本 ➡️' : '看練習結果 ➡️')
+          : '挑戰下一題 ➡️';
 
         if (this.dom.feedbackWordBox) {
           this.dom.feedbackWordBox.classList.remove('hidden');
@@ -3900,7 +3916,8 @@
         }, 350);
       }
 
-      renderFeedbackStar() {
+      renderFeedbackStar(slot = 'answer-star-slot') {
+        document.getElementById(slot).appendChild(document.getElementById('feedback-star-card'));
         const turn = this.feedbackStarTurn++;
         const step = Math.floor(turn / 2);
         // Alternate named photos with Bella's own collection.

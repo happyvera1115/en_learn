@@ -172,7 +172,7 @@ test('mistake streak resets on a miss and clears after three independent rounds'
   assert.equal(Object.hasOwn(app.profiles.Bella.mistakes, word.id), false);
 });
 
-test('unit mistakes are replayed once before advancing', () => {
+test('unit mistakes are replayed once after confirming unit completion', () => {
   const app = Object.create(appPrototype());
   const words = [{id: 'a'}, {id: 'b'}];
   app.beginUnit();
@@ -181,11 +181,39 @@ test('unit mistakes are replayed once before advancing', () => {
   app.currentIndex = 1;
   app.loadWord = index => { app.currentIndex = index; };
   let advanced = false;
+  let confirmation;
   app.advanceToNextDay = () => { advanced = true; };
+  app.showUnitCompletion = (heading, message, button, proceed) => {
+    confirmation = {heading, message, button, proceed};
+  };
   app.handleNextWord();
+  assert.deepEqual(app.words.map(word => word.id), ['a', 'b']);
+  assert.equal(confirmation.heading, '這個單元已完成！');
+  assert.match(confirmation.message, /1 題/);
+  confirmation.proceed();
   assert.deepEqual(app.words.map(word => word.id), ['a']);
   assert.equal(advanced, false);
   app.handleNextWord();
+  assert.equal(confirmation.heading, '錯題複習完成！');
+  confirmation.proceed();
+  assert.equal(advanced, true);
+});
+
+test('a perfect unit shows completion and continues without a review round', () => {
+  const app = Object.create(appPrototype());
+  app.beginUnit();
+  let advanced = false;
+  app.advanceToNextDay = () => { advanced = true; };
+  let showedCompletion = false;
+  app.showUnitCompletion = (heading, message, button, proceed) => {
+    showedCompletion = true;
+    assert.equal(heading, '這個單元已完成！');
+    assert.equal(message, '這次全部答對！');
+    assert.equal(advanced, false);
+    proceed();
+  };
+  app.finishUnit();
+  assert.equal(showedCompletion, true);
   assert.equal(advanced, true);
 });
 
