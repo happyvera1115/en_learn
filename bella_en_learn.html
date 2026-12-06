@@ -36,7 +36,10 @@
       -webkit-user-select: none;
     }
     @media (max-width: 639px) {
+      body > header { flex-wrap: wrap; }
+      #study-controls { width: 100%; justify-content: space-between; }
       #open-settings-btn { white-space: nowrap; }
+      #level-select { min-height: 44px; }
       main:has(> #game-card) { justify-content: flex-start; padding-top: 12px; }
       #word-sentence-display { font-size: 1.25rem; overflow-wrap: anywhere; }
       #speak-btn, #speak-slow-btn, #speak-sentence-btn, #hint-btn,
@@ -101,9 +104,13 @@
       <span id="bank-title" class="font-black text-xs sm:text-sm md:text-base text-pink-700">Bella 的英文單字練習</span>
     </div>
 
-    <!-- 星星獎勵與戰績按鈕 -->
-    <div class="flex items-center gap-2">
+    <!-- 練習模式、設定與練習進度 -->
+    <div id="study-controls" class="flex items-center gap-2">
       <button id="open-settings-btn" type="button" class="bg-white border border-slate-200 text-slate-600 rounded-full px-3 py-2 text-sm font-bold" aria-haspopup="dialog">⚙ 設定</button>
+      <select id="level-select" aria-label="練習模式" class="rounded-full border border-indigo-200 bg-white px-2 py-2 text-sm font-bold text-indigo-800">
+        <option value="easy">選單字</option>
+        <option value="advanced">自由拼寫</option>
+      </select>
       <div class="flex items-center gap-1 bg-amber-400 text-amber-950 px-3 py-1 rounded-full font-black text-xs sm:text-sm shadow-md">
         <span>⭐</span>
         <span id="user-stars">0</span>
@@ -117,7 +124,6 @@
 
   <div id="study-toolbar" class="flex flex-wrap items-center justify-center gap-x-3">
     <div id="word-counter" aria-live="polite">準備開始</div>
-    <a id="mistake-book-link" href="?view=mistakes" class="inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-indigo-700">錯題本</a>
   </div>
 
   <section id="mistake-book" hidden class="w-full max-w-2xl mx-auto px-4 py-6">
@@ -143,12 +149,6 @@
     <div class="flex flex-wrap gap-2 justify-center items-center">
       <label class="font-bold text-pink-800" for="month-select">題庫
         <select id="month-select" class="bg-white border border-pink-200 rounded-lg px-2 py-1"></select>
-      </label>
-      <label class="font-bold text-indigo-800" for="level-select">Level
-        <select id="level-select" class="bg-white border border-indigo-200 rounded-lg px-2 py-1">
-          <option value="easy">1 · 簡單版：選字母</option>
-          <option value="advanced">2 · 高階版：自由拼寫</option>
-        </select>
       </label>
     </div>
   </section>
@@ -2682,8 +2682,17 @@
           option.textContent = bank.label;
           monthSelect.appendChild(option);
         });
+        const mistakeBookOption = document.createElement('option');
+        mistakeBookOption.value = 'mistake-book';
+        mistakeBookOption.textContent = '錯題本';
+        monthSelect.appendChild(mistakeBookOption);
         monthSelect.value = this.bank.id;
         monthSelect.addEventListener('change', () => {
+          if (monthSelect.value === 'mistake-book') {
+            monthSelect.value = this.bank.id;
+            location.assign('?view=mistakes&level=' + this.currentLevel);
+            return;
+          }
           this.bank = monthBanks.find(bank => bank.id === monthSelect.value) || monthBanks.at(-1);
           this.allWords = [...this.bank.words];
           weeksConfig = this.bank.weeks;
@@ -2723,7 +2732,6 @@
       updateStudyLabels() {
         document.getElementById('bank-title').textContent = `Bella 的英文練習 · ${this.bank.label}`;
         document.title = `Bella · ${this.bank.label} · ${this.currentLevel === 'advanced' ? '自由拼寫' : '選字母'}`;
-        document.getElementById("mistake-book-link").href = "?view=mistakes&level=" + this.currentLevel;
         const advanced = this.currentLevel === 'advanced';
         document.getElementById('tiles-area').classList.toggle('hidden', advanced);
         document.getElementById('pool-area').classList.toggle('hidden', advanced);
