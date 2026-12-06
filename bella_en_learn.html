@@ -27,6 +27,7 @@
     #word-note-badge { background: none; color: #94a3b8; padding: 0; font-size: 11px; }
     #pool-area { background: none; border: 0; padding: 8px 0; }
     #typed-answer-form { margin: 12px 0 0; background: none; border: 0; padding: 8px 0; }
+    #feedback-panel { max-height: calc(100dvh - 2rem); overflow-y: auto; }
     #word-counter { text-align: center; color: #64748b; font-size: 13px; padding: 4px 12px; }
     #shuffle-words-btn { margin: 20px auto 0; font-size: 13px; }
     #study-settings #shuffle-words-btn { display: flex; }
@@ -289,11 +290,24 @@
 
   <!-- 回饋浮層卡片 (成功讚美 / 全面複習 - 放大尺寸提升易讀性) -->
   <div id="feedback-card" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-lg lg:max-w-xl w-full shadow-2xl border-4 border-amber-300 text-center transform">
+    <div id="feedback-panel" class="bg-white rounded-3xl p-4 sm:p-7 max-w-lg lg:max-w-xl w-full shadow-2xl border-4 border-amber-300 text-center transform">
       <div id="feedback-emoji" class="text-4xl sm:text-5xl mb-1.5">🎉 🌟 👏</div>
       <h3 id="feedback-title" class="text-2xl sm:text-3xl font-black text-slate-800 mb-1">太棒了，Bella！答對了！</h3>
       <p id="feedback-subtitle" class="text-indigo-600 font-bold text-sm sm:text-base mb-3">Awesome job! You are a superstar!</p>
       
+      <div class="my-2 flex items-center gap-3 rounded-xl bg-indigo-50 px-3 py-2 text-left">
+        <img id="feedback-star-photo" width="64" height="64" alt="" class="h-16 w-16 shrink-0 rounded-lg object-cover object-top" />
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-indigo-700"><span id="feedback-star-name"></span> · Bella 練習站加油語</p>
+          <p id="feedback-star-message" class="text-sm font-bold text-slate-800"></p>
+          <a id="feedback-star-news" hidden target="_blank" rel="noopener noreferrer" class="block text-xs text-indigo-700 underline underline-offset-2"></a>
+          <p class="text-xs text-slate-600">
+            <a id="feedback-star-credit" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2"></a>
+            · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">CC BY 3.0</a> · 縮圖
+          </p>
+        </div>
+      </div>
+
       <!-- 答對時的單字強化複習區 -->
       <div id="feedback-word-box" class="my-3 p-4 bg-amber-50/95 rounded-2xl border-2 border-amber-200 text-left">
         <div class="flex items-center gap-3.5 mb-2.5">
@@ -2619,6 +2633,27 @@
       animate();
     }
 
+    const FEEDBACK_STARS = [
+      {
+        name: '白鹿',
+        photo: 'images/bella-star-bai-lu.webp',
+        credit: 'iQIYI Indonesia',
+        source: 'https://commons.wikimedia.org/wiki/File:Bai_Lu.jpg',
+        messages: ['Bella，你好棒！剛才那題拼得真準。', 'Bella，今天又多記住一個單字了！']
+      },
+      {
+        name: '吳謹言',
+        photo: 'images/bella-star-wu-jinyan.webp',
+        credit: 'am730',
+        source: 'https://commons.wikimedia.org/wiki/File:%E5%90%B3%E8%AC%B9%E8%A8%80.jpg',
+        messages: ['Bella，做得好！下次再回來挑戰新單字吧。', 'Bella，你答對了！再挑戰一題，看看還記得哪些字。'],
+        news: {
+          text: '2026 作品 · 《御廷謠》角色專訪',
+          url: 'https://w.mgtv.com/b/781917/24526353.html?lang=zh-tc'
+        }
+      }
+    ];
+
     const PRAISES = [
       { en: "Awesome job, Bella! You are a superstar!", zh: "太厲害了，Bella！單字完全掌握！🌟" },
       { en: "Bingo! Fantastic spelling, Bella!", zh: "答對了！Bella 拼得太準確了！🎉" },
@@ -2654,6 +2689,7 @@
         this.isSolved = false;
         this.typedMistakes = 0;
         this.speechSequenceToken = 0;
+        this.feedbackStarTurn = Math.floor(Math.random() * FEEDBACK_STARS.length);
 
         this.cacheDom();
         this.setupStudyControls();
@@ -3794,11 +3830,32 @@
           this.dom.feedbackCompleteSentence.textContent = word.sentenceComplete || word.sentence || '';
         }
 
+        this.renderFeedbackStar();
         this.dom.feedbackCard.classList.remove('hidden');
         const sentenceToRead = word.sentenceComplete || word.sentence || '';
         this.successReviewTimer = setTimeout(() => {
           this.playSuccessReviewLoop(word.word, sentenceToRead, 3);
         }, 350);
+      }
+
+      renderFeedbackStar() {
+        const turn = this.feedbackStarTurn++;
+        const star = FEEDBACK_STARS[turn % FEEDBACK_STARS.length];
+        const photo = document.getElementById('feedback-star-photo');
+        photo.hidden = false;
+        photo.onerror = () => { photo.hidden = true; };
+        photo.src = star.photo;
+        document.getElementById('feedback-star-name').textContent = star.name;
+        document.getElementById('feedback-star-message').textContent =
+          star.messages[Math.floor(turn / FEEDBACK_STARS.length) % star.messages.length];
+        const credit = document.getElementById('feedback-star-credit');
+        credit.href = star.source;
+        credit.textContent = star.credit;
+        const news = document.getElementById('feedback-star-news');
+        news.hidden = !star.news;
+        news.textContent = star.news?.text || '';
+        if (star.news) news.href = star.news.url;
+        else news.removeAttribute('href');
       }
 
       handleFailure() {
