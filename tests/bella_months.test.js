@@ -148,3 +148,43 @@ test('advanced spelling reveals the full answer after three nonempty mistakes', 
   assert.match(submit('take care off'), /take care of/);
   assert.equal(app.isSolved, false);
 });
+
+test('mistake streak resets on a miss and clears after three independent rounds', () => {
+  const app = Object.create(appPrototype());
+  const word = {id: 'test-word'};
+  app.currentUser = 'Bella';
+  app.profiles = {Bella: {}};
+  app.saveProfiles = () => {};
+  app.beginUnit();
+  app.recordMistake(word);
+  app.recordIndependentCorrect(word);
+  assert.equal(app.profiles.Bella.mistakes[word.id], 0);
+  app.beginUnit();
+  app.recordIndependentCorrect(word);
+  app.recordIndependentCorrect(word);
+  assert.equal(app.profiles.Bella.mistakes[word.id], 1);
+  app.recordMistake(word);
+  assert.equal(app.profiles.Bella.mistakes[word.id], 0);
+  for (let i = 0; i < 3; i++) {
+    app.beginUnit();
+    app.recordIndependentCorrect(word);
+  }
+  assert.equal(Object.hasOwn(app.profiles.Bella.mistakes, word.id), false);
+});
+
+test('unit mistakes are replayed once before advancing', () => {
+  const app = Object.create(appPrototype());
+  const words = [{id: 'a'}, {id: 'b'}];
+  app.beginUnit();
+  app.words = words;
+  app.unitMistakes.add('a');
+  app.currentIndex = 1;
+  app.loadWord = index => { app.currentIndex = index; };
+  let advanced = false;
+  app.advanceToNextDay = () => { advanced = true; };
+  app.handleNextWord();
+  assert.deepEqual(app.words.map(word => word.id), ['a']);
+  assert.equal(advanced, false);
+  app.handleNextWord();
+  assert.equal(advanced, true);
+});

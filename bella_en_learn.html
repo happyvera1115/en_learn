@@ -11,6 +11,7 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    [hidden] { display: none !important; }
     body { background: #faf7f9 !important; }
     #study-settings { width: min(94vw, 680px); max-height: 85dvh; padding: 24px; border: 0; border-radius: 24px; color: #334155; }
     #study-settings::backdrop { background: rgb(30 41 59 / .35); backdrop-filter: blur(4px); }
@@ -114,7 +115,23 @@
     </div>
   </header>
 
-  <div id="word-counter" aria-live="polite">準備開始</div>
+  <div id="study-toolbar" class="flex flex-wrap items-center justify-center gap-x-3">
+    <div id="word-counter" aria-live="polite">準備開始</div>
+    <a id="mistake-book-link" href="?view=mistakes" class="inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-indigo-700">錯題本</a>
+  </div>
+
+  <section id="mistake-book" hidden class="w-full max-w-2xl mx-auto px-4 py-6">
+    <a href="bella_en_learn.html" class="inline-flex min-h-[44px] items-center font-bold text-indigo-700">← 回 Bella 的英文練習</a>
+    <h1 class="my-3 text-3xl font-black">錯題本</h1>
+    <label for="mistake-level" class="font-bold">練習模式</label>
+    <select id="mistake-level" class="ml-2 rounded-lg border border-indigo-200 bg-white p-2">
+      <option value="easy">簡單版（選字母）</option>
+      <option value="advanced">高階版（自由拼寫）</option>
+    </select>
+    <p class="my-3 text-sm text-slate-600">同一單字每輪最多計一次。連續三輪獨立答對就會從錯題本移除。</p>
+    <button id="start-mistake-practice" type="button" class="rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white disabled:opacity-50">開始重做</button>
+    <ul id="mistake-list" class="mt-4 space-y-2" aria-live="polite"></ul>
+  </section>
 
   <dialog id="study-settings" aria-labelledby="settings-title">
     <div class="flex items-center justify-between mb-5">
@@ -149,7 +166,7 @@
   </dialog>
 
   <!-- 主遊戲畫面 (大幅放大中央卡片、圖片與文字排版，完美適配平板橫向大螢幕) -->
-  <main class="w-full max-w-6xl xl:max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-1.5 sm:py-2.5 flex-1 flex flex-col justify-center min-h-0">
+  <main id="study-main" class="w-full max-w-6xl xl:max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-1.5 sm:py-2.5 flex-1 flex flex-col justify-center min-h-0">
     
     <!-- 題目主卡片 (橫向雙欄加寬加高) -->
     <div id="game-card" class="w-full bg-white/95 backdrop-blur-lg rounded-3xl p-4 sm:p-5 lg:p-6 shadow-2xl border-4 border-white/90 relative flex flex-col md:flex-row items-center md:items-stretch gap-4 md:gap-7">
@@ -240,6 +257,7 @@
           </div>
         </div>
 
+        <p id="easy-answer-message" hidden class="mt-2 text-center font-bold text-indigo-800" aria-live="polite"></p>
         <form id="typed-answer-form" class="hidden my-5 bg-indigo-50 rounded-2xl p-4 border border-indigo-200">
           <label for="typed-answer" class="block font-bold text-indigo-800 mb-2">輸入完整單字或片語</label>
           <input id="typed-answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="w-full rounded-xl border-2 border-indigo-300 p-3 text-xl text-slate-800 bg-white" aria-describedby="answer-message" />
@@ -2627,6 +2645,7 @@
         this.currentDay = initial?.word?.day || 'day1'; // 'day1', 'day2', ... , 'review', 'unlearned'
         this.currentUser = 'Bella';
         this.profiles = this.loadProfiles();
+        this.beginUnit();
         this.words = this.getFilteredWords();
         this.currentIndex = 0;
         
@@ -2642,7 +2661,12 @@
         this.renderDayTabs();
         this.bindEvents();
         this.renderProfile();
-        this.loadWord(0);
+        if (new URLSearchParams(location.search).get("view") === "mistakes") {
+          this.inMistakeBook = true;
+          this.setupMistakeBook();
+        } else {
+          this.loadWord(0);
+        }
       }
 
       setupStudyControls() {
@@ -2687,6 +2711,7 @@
         window.speechSynthesis?.cancel();
         this.dom.feedbackCard.classList.add('hidden');
         this.dom.statsModal.classList.add('hidden');
+        this.beginUnit();
         this.words = this.getFilteredWords();
         this.updateStudyLabels();
         this.renderProfile();
@@ -2698,6 +2723,7 @@
       updateStudyLabels() {
         document.getElementById('bank-title').textContent = `Bella 的英文練習 · ${this.bank.label}`;
         document.title = `Bella · ${this.bank.label} · ${this.currentLevel === 'advanced' ? '自由拼寫' : '選字母'}`;
+        document.getElementById("mistake-book-link").href = "?view=mistakes&level=" + this.currentLevel;
         const advanced = this.currentLevel === 'advanced';
         document.getElementById('tiles-area').classList.toggle('hidden', advanced);
         document.getElementById('pool-area').classList.toggle('hidden', advanced);
@@ -2977,6 +3003,7 @@
             this.currentWeek = week.id;
             // 預設切換到該週的 day1
             this.currentDay = 'day1';
+            this.beginUnit();
             this.words = this.getFilteredWords();
             this.renderWeekTabs();
             this.renderDayTabs();
@@ -3018,6 +3045,7 @@
           btn.addEventListener('click', () => {
             sfx.playPop();
             this.currentDay = dayId;
+            this.beginUnit();
             this.words = this.getFilteredWords();
             this.renderDayTabs();
             this.currentIndex = 0;
@@ -3041,6 +3069,7 @@
         reviewBtn.addEventListener('click', () => {
           sfx.playPop();
           this.currentDay = 'review';
+          this.beginUnit();
           this.words = this.getFilteredWords();
           this.renderDayTabs();
           this.currentIndex = 0;
@@ -3063,6 +3092,7 @@
         unlearnedBtn.addEventListener('click', () => {
           sfx.playPop();
           this.currentDay = 'unlearned';
+          this.beginUnit();
           this.words = this.getFilteredWords();
           this.renderDayTabs();
           this.currentIndex = 0;
@@ -3071,15 +3101,114 @@
         this.dom.dayTabs.appendChild(unlearnedBtn);
       }
 
-      // 核心推進邏輯：當天跳完了，直接跳第二天，絕不重複！
+      beginUnit() {
+        this.unitMistakes = new Set();
+        this.assistedWords = new Set();
+        this.creditedWords = new Set();
+        this.isMistakeReview = false;
+      }
+
+      recordMistake(word) {
+        const profile = this.profiles[this.currentUser];
+        (profile.mistakes ||= {})[word.id] = 0;
+        this.assistedWords.add(word.id);
+        if (!this.isMistakeReview && !this.inMistakeBook) this.unitMistakes.add(word.id);
+        this.saveProfiles();
+      }
+
+      recordIndependentCorrect(word) {
+        const mistakes = this.profiles[this.currentUser].mistakes;
+        if (!mistakes || !Object.hasOwn(mistakes, word.id) ||
+            this.assistedWords.has(word.id) || this.creditedWords.has(word.id)) return;
+        this.creditedWords.add(word.id);
+        if (++mistakes[word.id] >= 3) delete mistakes[word.id];
+        this.saveProfiles();
+      }
+
+      setupMistakeBook() {
+        const level = document.getElementById('mistake-level');
+        level.value = new URLSearchParams(location.search).get('level') === 'advanced' ? 'advanced' : 'easy';
+        level.addEventListener('change', () => this.showMistakeBook());
+        document.getElementById('start-mistake-practice').addEventListener('click', () => {
+          const entries = this.getMistakeBookEntries();
+          if (!entries.length) return;
+          this.beginUnit();
+          this.words = entries.map(entry => entry.word);
+          document.getElementById('mistake-book').hidden = true;
+          document.getElementById('study-main').hidden = false;
+          document.getElementById('study-toolbar').hidden = false;
+          this.updateStudyLabels();
+          this.loadWord(0);
+        });
+        this.showMistakeBook();
+      }
+
+      getMistakeBookEntries() {
+        const mistakes = this.profiles[this.currentUser].mistakes || {};
+        return monthBanks.flatMap(bank => bank.words
+          .filter(word => Object.hasOwn(mistakes, word.id))
+          .map(word => ({word, source: bank.label, streak: mistakes[word.id]})));
+      }
+
+      showMistakeBook() {
+        window.speechSynthesis?.cancel();
+        clearTimeout(this.wordSpeechTimer);
+        clearTimeout(this.successReviewTimer);
+        this.speechSequenceToken++;
+        this.dom.feedbackCard.classList.add('hidden');
+        this.currentLevel = document.getElementById('mistake-level').value;
+        this.profiles = this.loadProfiles();
+        this.words = [];
+        document.title = '錯題本 · Bella';
+        document.querySelector('body > header').hidden = true;
+        document.getElementById('study-main').hidden = true;
+        document.getElementById('study-toolbar').hidden = true;
+        document.getElementById('mistake-book').hidden = false;
+        const entries = this.getMistakeBookEntries();
+        const list = document.getElementById('mistake-list');
+        list.replaceChildren();
+        for (const {word, source, streak} of entries) {
+          const item = document.createElement('li');
+          item.className = 'rounded-xl border border-indigo-100 bg-white p-3';
+          const label = document.createElement('strong');
+          label.textContent = word.word + ' · ' + word.translation;
+          const detail = document.createElement('p');
+          detail.className = 'mt-1 text-sm text-slate-600';
+          detail.textContent = source + (word.date ? ' · ' + word.date : '') + ' · 連續答對 ' + streak + '/3';
+          item.append(label, detail);
+          list.appendChild(item);
+        }
+        if (!entries.length) {
+          const item = document.createElement('li');
+          item.textContent = '這個模式目前沒有錯題。';
+          list.appendChild(item);
+        }
+        document.getElementById('start-mistake-practice').disabled = !entries.length;
+      }
+
+      finishUnit() {
+        if (this.inMistakeBook) {
+          this.showMistakeBook();
+          return;
+        }
+        if (!this.isMistakeReview && this.unitMistakes.size) {
+          const words = this.allWords || this.words;
+          this.words = words.filter(word => this.unitMistakes.has(word.id));
+          this.isMistakeReview = true;
+          this.loadWord(0);
+          return;
+        }
+        this.advanceToNextDay();
+      }
+
       handleNextWord() {
+        if (!this.words.length) return;
         if (this.currentIndex + 1 < this.words.length) {
           // 當前天數還有單字，繼續下一題
           this.currentIndex++;
           this.loadWord(this.currentIndex);
         } else {
-          // 當天單字已全數完成！直接晉級到下一天！
-          this.advanceToNextDay();
+          this.finishUnit();
         }
       }
 
@@ -3092,6 +3221,7 @@
           // 還有下一天 (例如 day1 -> day2)
           const nextDayId = daysList[currentDayIndex + 1];
           this.currentDay = nextDayId;
+          this.beginUnit();
           this.words = this.getFilteredWords();
           this.renderDayTabs();
           this.currentIndex = 0;
@@ -3105,6 +3235,7 @@
         } else if (currentDayIndex === daysList.length - 1) {
           // 當週所有天數完成，直接跳整週總複習
           this.currentDay = 'review';
+          this.beginUnit();
           this.words = this.getFilteredWords();
           this.renderDayTabs();
           this.currentIndex = 0;
@@ -3120,6 +3251,7 @@
             const nextWeek = weeksConfig[currentWeekIndex + 1];
             this.currentWeek = nextWeek.id;
             this.currentDay = 'day1';
+            this.beginUnit();
             this.words = this.getFilteredWords();
             this.renderWeekTabs();
             this.renderDayTabs();
@@ -3190,12 +3322,12 @@
           this.speechSequenceToken++;
           this.dom.feedbackCard.classList.add('hidden');
           if (this.isSolved) {
-            if (this.currentDay === 'unlearned') {
+            if (this.currentDay === 'unlearned' && !this.isMistakeReview && !this.inMistakeBook) {
               this.words = this.getFilteredWords();
               this.renderWeekTabs();
               this.renderDayTabs();
               if (this.words.length === 0) {
-                this.loadWord(0);
+                this.finishUnit();
                 return;
               }
               if (this.currentIndex >= this.words.length) {
@@ -3219,8 +3351,10 @@
       }
 
       renderAllDoneState() {
+        this.words = [];
         this.currentIndex = 0;
         this.isSolved = true;
+        document.getElementById("easy-answer-message").hidden = true;
         this.dom.typedAnswer.value = '';
         this.dom.typedAnswer.disabled = true;
         document.getElementById('check-answer-btn').disabled = true;
@@ -3255,6 +3389,7 @@
         this.currentIndex = index;
         this.isSolved = false;
         this.typedMistakes = 0;
+        document.getElementById("easy-answer-message").hidden = true;
         this.dom.typedAnswer.value = '';
         this.dom.typedAnswer.disabled = false;
         document.getElementById('check-answer-btn').disabled = false;
@@ -3288,7 +3423,7 @@
         this.dom.wordPhonics.textContent = wordData.phonics || '';
         this.dom.wordHint.textContent = this.currentLevel === 'advanced' ? '聽發音、讀例句，自己拼出答案。' : (wordData.hint || '');
         this.dom.wordNoteBadge.textContent = this.bank.originalExamples ? '新編練習句' : '原有練習句';
-        const scope = this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
+        const scope = this.inMistakeBook ? '錯題本練習' : this.isMistakeReview ? '單元錯題重做' : this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
         this.dom.wordCounter.textContent = `${scope} · 第 ${this.currentIndex + 1} / ${this.words.length} 題 · ${this.currentLevel === 'advanced' ? '自由拼寫' : '選字母'}`;
         this.dom.feedbackCard.classList.add('hidden');
 
@@ -3486,8 +3621,10 @@
       }
 
       giveHint() {
-        if (this.isSolved) return;
-        const currentWord = this.getDisplayWord(this.getCurrentWord());
+        const word = this.getCurrentWord();
+        if (this.isSolved || !word) return;
+        this.assistedWords.add(word.id);
+        const currentWord = this.getDisplayWord(word);
         
         for (let i = 0; i < currentWord.length; i++) {
           const targetChar = currentWord[i];
@@ -3543,6 +3680,7 @@
 
         const profile = this.profiles[this.currentUser];
         const word = this.getCurrentWord();
+        this.recordIndependentCorrect(word);
         const isFirstTime = !profile.completed[word.id];
 
         if (isFirstTime) {
@@ -3570,7 +3708,18 @@
         const currentDayIndex = daysList.indexOf(this.currentDay);
 
         // 如果是當天最後一題，提示即將自動跳下一天
-        if (isLastWordOfDay && currentDayIndex !== -1) {
+        if (!this.inMistakeBook && !this.isMistakeReview && this.unitMistakes.size &&
+            (this.currentDay === 'unlearned' ? !this.getFilteredWords().length : isLastWordOfDay)) {
+          this.dom.feedbackEmoji.textContent = '🌟';
+          this.dom.feedbackTitle.textContent = '接著重做本單元的錯題';
+          this.dom.feedbackSubtitle.textContent = '錯過的單字會再練一次。';
+          this.dom.feedbackActionBtn.textContent = '開始錯題重做 ➡️';
+        } else if (isLastWordOfDay && (this.inMistakeBook || this.isMistakeReview)) {
+          this.dom.feedbackEmoji.textContent = '🌟';
+          this.dom.feedbackTitle.textContent = '這輪錯題練習完成！';
+          this.dom.feedbackSubtitle.textContent = '';
+          this.dom.feedbackActionBtn.textContent = this.inMistakeBook ? '回錯題本 ➡️' : '繼續練習 ➡️';
+        } else if (isLastWordOfDay && currentDayIndex !== -1 && this.currentDay !== 'unlearned') {
           let nextName = '';
           if (currentDayIndex < daysList.length - 1) {
             const nextDayId = daysList[currentDayIndex + 1];
@@ -3632,6 +3781,13 @@
       }
 
       handleFailure() {
+        const word = this.getCurrentWord();
+        this.recordMistake(word);
+        if (this.currentLevel === 'easy') {
+          const message = document.getElementById('easy-answer-message');
+          message.textContent = '正確答案：' + word.word;
+          message.hidden = false;
+        }
         sfx.playTryAgain();
         this.dom.slotsContainer.classList.add('animate-shake');
         setTimeout(() => {
