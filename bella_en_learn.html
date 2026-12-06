@@ -2633,6 +2633,7 @@
         this.slots = [];
         this.letterPool = [];
         this.isSolved = false;
+        this.typedMistakes = 0;
         this.speechSequenceToken = 0;
 
         this.cacheDom();
@@ -2704,15 +2705,24 @@
       }
 
       checkTypedAnswer() {
-        if (this.currentLevel !== 'advanced' || this.isSolved || !this.getCurrentWord()) return;
-        const answer = this.dom.typedAnswer.value;
-        if (BellaMonths.answersMatch(answer, this.getCurrentWord().word)) {
+        if (this.currentLevel !== 'advanced' || this.isSolved) return;
+        const word = this.getCurrentWord();
+        if (!word) return;
+        const answer = this.dom.typedAnswer.value.trim();
+        if (!answer) {
+          if (this.typedMistakes < 3) this.dom.answerMessage.textContent = '請先輸入答案。';
+          return;
+        }
+        if (BellaMonths.answersMatch(answer, word.word)) {
           this.dom.answerMessage.textContent = '答對了！';
           this.handleSuccess();
-        } else {
-          this.dom.answerMessage.textContent = answer.trim() ? '再試一次！可以再聽一次單字。' : '請先輸入答案。';
-          this.handleFailure();
+          return;
         }
+        this.typedMistakes++;
+        this.dom.answerMessage.textContent = this.typedMistakes >= 3
+          ? `正確答案：${word.word}`
+          : '再試一次！可以再聽一次單字。';
+        this.handleFailure();
       }
 
       getDisplayWord(wordData) {
@@ -3244,6 +3254,7 @@
         if (index >= this.words.length) index = 0;
         this.currentIndex = index;
         this.isSolved = false;
+        this.typedMistakes = 0;
         this.dom.typedAnswer.value = '';
         this.dom.typedAnswer.disabled = false;
         document.getElementById('check-answer-btn').disabled = false;

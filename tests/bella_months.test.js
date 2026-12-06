@@ -63,6 +63,7 @@ test('advanced free answers route to success or failure without tile completion'
   const app = Object.create(proto);
   app.currentLevel = 'advanced';
   app.isSolved = false;
+  app.typedMistakes = 0;
   app.getCurrentWord = () => ({word: 'take care of'});
   let result;
   app.handleSuccess = () => { result = 'success'; };
@@ -125,4 +126,25 @@ test('December bank includes the 60 supplied words and selects the correct teach
   assert.equal(pick('2026-12-06T15:59:00Z'), '12/4');
   assert.equal(pick('2026-12-06T16:00:00Z'), '12/7');
   assert.equal(pick('2026-12-17T02:00:00Z'), '12/16');
+});
+
+test('advanced spelling reveals the full answer after three nonempty mistakes', () => {
+  const app = Object.create(appPrototype());
+  app.currentLevel = 'advanced';
+  app.isSolved = false;
+  app.typedMistakes = 0;
+  app.getCurrentWord = () => ({word: 'take care of'});
+  app.handleSuccess = () => assert.fail('a revealed answer must not award credit');
+  app.handleFailure = () => {};
+  app.dom = {typedAnswer: {value: ''}, answerMessage: {textContent: ''}};
+  const submit = value => {
+    app.dom.typedAnswer.value = value;
+    app.checkTypedAnswer();
+    return app.dom.answerMessage.textContent;
+  };
+  assert.doesNotMatch(submit('takecareof'), /take care of/);
+  assert.doesNotMatch(submit('   '), /take care of/);
+  assert.doesNotMatch(submit('take care'), /take care of/);
+  assert.match(submit('take care off'), /take care of/);
+  assert.equal(app.isSolved, false);
 });
