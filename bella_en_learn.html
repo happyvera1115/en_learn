@@ -138,6 +138,20 @@
     </select>
     <p class="my-3 text-sm text-slate-600">同一單字每輪最多計一次。連續三輪獨立答對就會從錯題本移除。</p>
     <button id="start-mistake-practice" type="button" class="rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white disabled:opacity-50">開始重做</button>
+    <details id="mistake-sync" hidden class="mt-4 rounded-xl border border-indigo-100 bg-white p-3">
+      <summary class="cursor-pointer font-bold text-indigo-800">家庭同步</summary>
+      <form id="mistake-sync-form" class="my-2 flex flex-wrap items-end gap-2">
+        <label class="flex-1 text-sm font-bold">家庭同步碼
+          <input id="mistake-sync-code" type="password" required maxlength="128" autocomplete="off" class="block w-full rounded-lg border border-indigo-200 p-2" />
+        </label>
+        <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 font-bold text-white">連線</button>
+      </form>
+      <div id="mistake-sync-actions" hidden class="my-2 flex flex-wrap gap-2">
+        <button id="import-local-mistakes" type="button" class="rounded-lg border border-indigo-200 px-3 py-2 font-bold disabled:opacity-50">匯入此瀏覽器的舊錯題</button>
+        <button id="refresh-mistake-sync" type="button" class="rounded-lg border border-indigo-200 px-3 py-2 font-bold">重新同步</button>
+      </div>
+      <p id="mistake-sync-status" role="status" class="text-sm text-slate-600"></p>
+    </details>
     <ul id="mistake-list" class="mt-4 space-y-2" aria-live="polite"></ul>
   </section>
 
@@ -390,6 +404,7 @@
   </footer>
 
   <script src="bella_months.js?v=20261207"></script>
+  <script src="bella_mistake_sync.js?v=20261207"></script>
   <script>
     // ==========================================
     // 1. 單字題庫與週次資料庫 (100% 來自雜誌照片)
@@ -2744,6 +2759,14 @@
     class SpellingApp {
       constructor() {
         this.currentLevel = this.loadPreferredLevel();
+        if (typeof bellaMistakeSyncUrl !== 'undefined' && bellaMistakeSyncUrl) {
+          this.mistakeSync = new BellaMistakeSync(bellaMistakeSyncUrl, () => {
+            if (this.inMistakeBook && !document.getElementById('mistake-book').hidden) this.renderMistakeBook();
+          });
+          window.addEventListener('focus', () => this.mistakeSync.refresh());
+          window.addEventListener('online', () => this.mistakeSync.refresh());
+          void this.mistakeSync.refresh();
+        }
         const initial = typeof BellaMonths !== 'undefined' ? BellaMonths.selectInitialLesson(monthBanks) : null;
         this.bank = initial?.bank || monthBanks.at(-1);
         this.allWords = [...this.bank.words];
@@ -3036,8 +3059,8 @@
         localStorage.setItem('bella_preferred_level', level);
       }
 
-      loadProfiles() {
-        const saved = localStorage.getItem(this.currentLevel === 'advanced' ? 'bella_spelling_profile_advanced_v1' : 'bella_spelling_profile_v4');
+      loadProfiles(level = this.currentLevel) {
+        const saved = localStorage.getItem(level === 'advanced' ? 'bella_spelling_profile_advanced_v1' : 'bella_spelling_profile_v4');
         if (saved) {
           try {
             return JSON.parse(saved);
@@ -3238,23 +3261,68 @@
       }
 
       recordMistake(word) {
-        const profile = this.profiles[this.currentUser];
-        (profile.mistakes ||= {})[word.id] = 0;
+        if (this.mistakeSync?.connected) {
+          this.mistakeSync.enqueue({type: 'mistake', level: this.currentLevel, word: word.id});
+        } else {
+          const profile = this.profiles[this.currentUser];
+          (profile.mistakes ||= {})[word.id] = 0;
+          this.saveProfiles();
+        }
         this.assistedWords.add(word.id);
         if (!this.isMistakeReview && !this.inMistakeBook) this.unitMistakes.add(word.id);
-        this.saveProfiles();
+      }
+
+      getMistakes() {
+        return this.mistakeSync?.connected
+          ? this.mistakeSync.notebook(this.currentLevel)
+          : this.profiles[this.currentUser].mistakes || {};
       }
 
       recordIndependentCorrect(word) {
-        const mistakes = this.profiles[this.currentUser].mistakes;
-        if (!mistakes || !Object.hasOwn(mistakes, word.id) ||
+        const mistakes = this.getMistakes();
+        if (!Object.hasOwn(mistakes, word.id) ||
             this.assistedWords.has(word.id) || this.creditedWords.has(word.id)) return;
         this.creditedWords.add(word.id);
-        if (++mistakes[word.id] >= 3) delete mistakes[word.id];
-        this.saveProfiles();
+        if (this.mistakeSync?.connected) {
+          this.mistakeSync.enqueue({type: 'correct', level: this.currentLevel, word: word.id});
+        } else {
+          if (++mistakes[word.id] >= 3) delete mistakes[word.id];
+          this.saveProfiles();
+        }
+      }
+
+      setupMistakeSync() {
+        const sync = this.mistakeSync;
+        if (!sync) return;
+        document.getElementById('mistake-sync').hidden = false;
+        document.getElementById('mistake-sync-form').addEventListener('submit', async event => {
+          event.preventDefault();
+          const input = document.getElementById('mistake-sync-code');
+          const button = event.currentTarget.querySelector('button');
+          button.disabled = true;
+          try {
+            await sync.connect(input.value.trim());
+            input.value = '';
+          } catch (error) {
+            sync.status = error.message;
+            this.renderMistakeBook();
+          } finally {
+            button.disabled = false;
+          }
+        });
+        document.getElementById('import-local-mistakes').addEventListener('click', () => {
+          const notebooks = {};
+          for (const level of ['easy', 'advanced']) {
+            notebooks[level] = this.loadProfiles(level)[this.currentUser].mistakes || {};
+          }
+          sync.importLocal(notebooks);
+          this.renderMistakeBook();
+        });
+        document.getElementById('refresh-mistake-sync').addEventListener('click', () => sync.refresh());
       }
 
       setupMistakeBook() {
+        this.setupMistakeSync();
         const level = document.getElementById('mistake-level');
         const requestedLevel = new URLSearchParams(location.search).get('level');
         level.value = requestedLevel === 'easy' || requestedLevel === 'advanced'
@@ -3276,7 +3344,7 @@
       }
 
       getMistakeBookEntries() {
-        const mistakes = this.profiles[this.currentUser].mistakes || {};
+        const mistakes = this.getMistakes();
         return monthBanks.flatMap(bank => bank.words
           .filter(word => Object.hasOwn(mistakes, word.id))
           .map(word => ({word, source: bank.label, streak: mistakes[word.id]})));
@@ -3296,6 +3364,17 @@
         document.getElementById('study-main').hidden = true;
         document.getElementById('study-toolbar').hidden = true;
         document.getElementById('mistake-book').hidden = false;
+        this.renderMistakeBook();
+      }
+
+      renderMistakeBook() {
+        if (this.mistakeSync) {
+          const {connected, state, status} = this.mistakeSync;
+          document.getElementById('mistake-sync-form').hidden = connected;
+          document.getElementById('mistake-sync-actions').hidden = !connected;
+          document.getElementById('import-local-mistakes').disabled = Boolean(state?.imported);
+          document.getElementById('mistake-sync-status').textContent = status;
+        }
         const entries = this.getMistakeBookEntries();
         const list = document.getElementById('mistake-list');
         list.replaceChildren();
