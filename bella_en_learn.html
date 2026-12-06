@@ -301,9 +301,9 @@
           <p class="text-xs font-bold text-indigo-700"><span id="feedback-star-name"></span> · Bella 練習站加油語</p>
           <p id="feedback-star-message" class="text-sm font-bold text-slate-800"></p>
           <a id="feedback-star-news" hidden target="_blank" rel="noopener noreferrer" class="block text-xs text-indigo-700 underline underline-offset-2"></a>
-          <p class="text-xs text-slate-600">
+          <p id="feedback-star-attribution" class="text-xs text-slate-600">
             <a id="feedback-star-credit" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2"></a>
-            · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">CC BY 3.0</a> · 縮圖
+            · <a id="feedback-star-license" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">CC BY 3.0</a> · 縮圖
           </p>
         </div>
       </div>
@@ -2639,19 +2639,79 @@
         photo: 'images/bella-star-bai-lu.webp',
         credit: 'iQIYI Indonesia',
         source: 'https://commons.wikimedia.org/wiki/File:Bai_Lu.jpg',
-        messages: ['Bella，你好棒！剛才那題拼得真準。', 'Bella，今天又多記住一個單字了！']
       },
       {
         name: '吳謹言',
         photo: 'images/bella-star-wu-jinyan.webp',
         credit: 'am730',
         source: 'https://commons.wikimedia.org/wiki/File:%E5%90%B3%E8%AC%B9%E8%A8%80.jpg',
-        messages: ['Bella，做得好！下次再回來挑戰新單字吧。', 'Bella，你答對了！再挑戰一題，看看還記得哪些字。'],
         news: {
           text: '2026 作品 · 《御廷謠》角色專訪',
           url: 'https://w.mgtv.com/b/781917/24526353.html?lang=zh-tc'
         }
+      },
+      {
+        name: '張凌赫',
+        photo: 'images/bella-star-zhang-linghe.webp',
+        credit: 'iQIYI Indonesia',
+        source: 'https://commons.wikimedia.org/wiki/File:Zhang_Linghe_The_Best_Thing.jpg',
+        license: 'CC BY 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        news: {text: '2026 作品 · 《逐玉》主創訪談', url: 'https://www.youtube.com/watch?v=f_kvVFN_6O8'}
+      },
+      {
+        name: '楊洋',
+        photo: 'images/bella-star-yang-yang.webp',
+        credit: 'Play大明星',
+        source: 'https://commons.wikimedia.org/wiki/File:Yang_Yang_at_the_Bvlgari_Serpenti_75_Years_of_Infinite_Tales_exhibition_in_Shanghai_in_March_2023_(2).png'
+      },
+      {
+        name: '李沁',
+        photo: 'images/bella-star-li-qin.webp',
+        credit: 'Dick Thomas Johnson',
+        source: 'https://commons.wikimedia.org/wiki/File:Li_Qin_at_the_Tokyo_International_Film_Festival_-_2019_(49013964087)_(cropped).jpg',
+        license: 'CC BY 2.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
+      },
+      {
+        name: '丁禹兮',
+        photo: 'images/bella-star-ding-yuxi.webp',
+        credit: '丁禹兮Ryan粉丝后援会',
+        source: 'https://commons.wikimedia.org/wiki/File:Ding_Yuxi_20251115(1).jpg',
+        license: 'CC BY 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        news: {text: '2026 作品消息 · 《南部檔案》', url: 'https://www.iq.com/actor-info/%E4%B8%81%E7%A6%B9%E5%85%AE-ding-yuxi-238025405?lang=zh_tw'}
+      },
+      {
+        name: '虞書欣',
+        photo: 'images/bella-star-yu-shuxin.webp',
+        credit: 'Xinyan Liu',
+        source: 'https://commons.wikimedia.org/wiki/File:Yu_Shuxin_-_Esther_Yu_51243113346.jpg',
+        license: '公眾領域標記',
+        licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/'
+      },
+      {
+        name: '敖瑞鵬',
+        photo: 'images/bella-star-ao-ruipeng.webp',
+        credit: 'iQIYI Indonesia',
+        source: 'https://commons.wikimedia.org/wiki/File:Ao_Ruipeng.jpg',
+        license: 'CC BY 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'
+      },
+      {
+        name: '王星越',
+        photo: 'images/bella-star-wang-xingyue.webp',
+        credit: 'iQIYI Indonesia',
+        source: 'https://commons.wikimedia.org/wiki/File:Wang_Xingyue_Dec_2023.png'
       }
+    ];
+
+    const FAMILY_PHOTO_COUNT = 106;
+    const FEEDBACK_ENCOURAGEMENT = [
+      'Bella，你好棒！剛才那題拼得真準。',
+      'Bella，做得好！下次再回來挑戰新單字吧。',
+      'Bella，今天又多記住一個單字了！',
+      'Bella，你答對了！再挑戰一題吧。'
     ];
 
     const PRAISES = [
@@ -2689,7 +2749,9 @@
         this.isSolved = false;
         this.typedMistakes = 0;
         this.speechSequenceToken = 0;
-        this.feedbackStarTurn = Math.floor(Math.random() * FEEDBACK_STARS.length);
+        this.feedbackStarTurn = 0;
+        this.feedbackStarStart = Math.floor(Math.random() * FEEDBACK_STARS.length);
+        this.feedbackFamilyStart = Math.floor(Math.random() * FAMILY_PHOTO_COUNT);
 
         this.cacheDom();
         this.setupStudyControls();
@@ -3840,21 +3902,34 @@
 
       renderFeedbackStar() {
         const turn = this.feedbackStarTurn++;
-        const star = FEEDBACK_STARS[turn % FEEDBACK_STARS.length];
+        const step = Math.floor(turn / 2);
+        // Alternate named photos with Bella's own collection.
+        const star = turn % 2 === 0
+          ? FEEDBACK_STARS[(this.feedbackStarStart + step) % FEEDBACK_STARS.length]
+          : null;
+        const familyPhotoNumber = (this.feedbackFamilyStart + step) % FAMILY_PHOTO_COUNT + 1;
         const photo = document.getElementById('feedback-star-photo');
         photo.hidden = false;
         photo.onerror = () => { photo.hidden = true; };
-        photo.src = star.photo;
-        document.getElementById('feedback-star-name').textContent = star.name;
+        photo.classList.toggle('object-contain', !star);
+        photo.classList.toggle('object-cover', Boolean(star));
+        photo.src = star?.photo || 'images/bella-family-photos/' + String(familyPhotoNumber).padStart(3, '0') + '.webp';
+        document.getElementById('feedback-star-name').textContent = star?.name || 'Bella 的收藏';
         document.getElementById('feedback-star-message').textContent =
-          star.messages[Math.floor(turn / FEEDBACK_STARS.length) % star.messages.length];
+          FEEDBACK_ENCOURAGEMENT[turn % FEEDBACK_ENCOURAGEMENT.length];
         const credit = document.getElementById('feedback-star-credit');
-        credit.href = star.source;
-        credit.textContent = star.credit;
+        document.getElementById('feedback-star-attribution').hidden = !star;
+        if (star) {
+          credit.href = star.source;
+          credit.textContent = star.credit;
+          const license = document.getElementById('feedback-star-license');
+          license.href = star.licenseUrl || 'https://creativecommons.org/licenses/by/3.0/';
+          license.textContent = star.license || 'CC BY 3.0';
+        }
         const news = document.getElementById('feedback-star-news');
-        news.hidden = !star.news;
-        news.textContent = star.news?.text || '';
-        if (star.news) news.href = star.news.url;
+        news.hidden = !star?.news;
+        news.textContent = star?.news?.text || '';
+        if (star?.news) news.href = star.news.url;
         else news.removeAttribute('href');
       }
 
