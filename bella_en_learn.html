@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bella 的英文單字練習 | Bella's English</title>
   <meta name="theme-color" content="#a63c87" />
   <link rel="manifest" href="bella_en_learn.webmanifest?v=3" />
@@ -33,6 +33,28 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       user-select: none;
       -webkit-user-select: none;
+    }
+    @media (max-width: 639px) {
+      #open-settings-btn { white-space: nowrap; }
+      main:has(> #game-card) { justify-content: flex-start; padding-top: 12px; }
+      #word-sentence-display { font-size: 1.25rem; overflow-wrap: anywhere; }
+      #speak-btn, #speak-slow-btn, #speak-sentence-btn, #hint-btn,
+      #reset-letters-btn, #prev-word-btn, #next-word-btn, #open-settings-btn {
+        min-height: 44px;
+        font-size: 0.875rem;
+      }
+      #letters-pool, #slots-container { gap: 6px; }
+      #letters-pool > [data-pool-id], #slots-container > [data-slot-index] {
+        flex: 0 0 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-size: 1.5rem;
+      }
+      #slots-container > .border-dashed {
+        border-width: 2px;
+        border-color: #7ca5ca;
+      }
+      #slots-container > .border-dashed > span { color: #536d87; }
     }
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
