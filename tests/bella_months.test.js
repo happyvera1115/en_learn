@@ -5,6 +5,37 @@ const vm = require('node:vm');
 let data;
 try { data = require('../bella_months.js'); } catch { data = {}; }
 
+test('December includes all supplied remaining dates and usable sentence blanks', () => {
+  const bank = data.banks.find(bank => bank.id === '2026-12');
+  const expected = {
+    17:['wonderful','ice-skate','bright','light','chocolate'],
+    18:['sparkle','tunnel','transform','church','magical'],
+    21:['chat','message','right away','while','gym'],
+    22:['fancy','agree','decide','in person','interview'],
+    23:['culture','present','major','wedding','useful'],
+    24:['miss','hike','welcome','tricky','death'],
+    25:['fresh','photo','farmer','visitor','soil'],
+    28:['healthy','book club','budget','dollar','schedule'],
+    29:['mitten','pocket','frog','rabbit','hop'],
+    30:['crowded','wolf','bear','tiny','sneeze'],
+    31:['time flies','in the blink of an eye','before you know it','from time to time','make time']
+  };
+  for (const [day, words] of Object.entries(expected)) {
+    assert.deepEqual(bank.words.filter(word => word.date === `12/${day}`).map(word => word.word), words);
+  }
+  assert.equal(bank.words.length, 115);
+  assert.equal(new Set(bank.words.map(word => word.id)).size, 115);
+  assert.equal(new Set(bank.words.map(word => word.date)).size, 23);
+  for (const word of bank.words) {
+    assert.ok(word.sentenceComplete.toLowerCase().includes(word.word.toLowerCase()), word.word);
+    assert.ok(word.sentence.includes(word.clue), word.word);
+    assert.ok(!word.sentence.toLowerCase().includes(word.word.toLowerCase()), word.word);
+    assert.ok(bank.weeks.some(week => week.id === word.week && week.days.includes(word.day)), word.word);
+  }
+  const initial = data.selectInitialLesson([bank], new Date('2026-12-27T04:00:00Z'));
+  assert.equal(initial.word.date, '12/25');
+});
+
 test('November bank covers all 21 teaching dates with unique questions and original blanks', () => {
   assert.ok(data.november, 'November bank must exist');
   const words = data.november.words;
@@ -112,12 +143,12 @@ test('textbook lesson 5 is selectable with complete spelling prompts and keeps t
   assert.equal(data.selectInitialLesson(data.banks, today).bank.id, '2026-12');
 });
 
-test('December bank includes the 60 supplied words and selects the correct teaching date', () => {
+test('December bank preserves the original 60 words and selects the correct teaching date', () => {
   const december = data.banks.find(bank => bank.id === '2026-12');
   assert.ok(december);
   const dates = [1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16].map(day => '12/' + day);
-  assert.deepEqual(december.words.map(word => word.date), dates.flatMap(date => Array(5).fill(date)));
-  assert.equal(new Set(december.words.map(word => word.id)).size, 60);
+  assert.deepEqual(december.words.slice(0, 60).map(word => word.date), dates.flatMap(date => Array(5).fill(date)));
+  assert.equal(new Set(december.words.slice(0, 60).map(word => word.id)).size, 60);
   for (const entry of december.words) {
     assert.ok(entry.sentence.includes(entry.clue), entry.word);
     assert.equal(entry.sentence.replace(entry.clue, entry.word), entry.sentenceComplete, entry.word);
@@ -125,7 +156,7 @@ test('December bank includes the 60 supplied words and selects the correct teach
   const pick = iso => data.selectInitialLesson(data.banks, new Date(iso)).word.date;
   assert.equal(pick('2026-12-06T15:59:00Z'), '12/4');
   assert.equal(pick('2026-12-06T16:00:00Z'), '12/7');
-  assert.equal(pick('2026-12-17T02:00:00Z'), '12/16');
+  assert.equal(pick('2026-12-17T02:00:00Z'), '12/17');
 });
 
 test('advanced spelling reveals the full answer after three nonempty mistakes', () => {

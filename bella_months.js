@@ -293,6 +293,83 @@
       ['temperature', '溫度', 'The temperature dropped after sunset.'],
       ['problem', '問題', 'Can you help me solve this math problem?'],
       ['pain', '疼痛', 'I felt a sharp pain in my knee.']
+    ],
+    17: [
+      ['wonderful', '極好的；令人驚嘆的', 'We had a wonderful afternoon at the park.'],
+      ['ice-skate', '溜冰', 'We can ice-skate at the new rink.'],
+      ['bright', '明亮的', 'The bright moon lit up the garden.'],
+      ['light', '燈；燈光', 'Please turn off the light before you leave.'],
+      ['chocolate', '巧克力', 'Bella shared her chocolate with Tim.']
+    ],
+    18: [
+      ['sparkle', '閃耀；閃爍', 'The stars sparkle above the quiet village.'],
+      ['tunnel', '隧道；地道', 'Our train went through a long tunnel.'],
+      ['transform', '徹底改變；變換', 'A few colorful pillows can transform this room.'],
+      ['church', '教堂；教會', 'There is an old church beside the school.'],
+      ['magical', '魔幻的；奇妙的', 'The snowy forest looked magical at sunrise.']
+    ],
+    21: [
+      ['chat', '閒談；聊天', 'We often chat while we wait for the bus.'],
+      ['message', '訊息', 'Please leave a message if I do not answer.'],
+      ['right away', '馬上；立即', 'I will bring you some water right away.'],
+      ['while', '片刻；一段時間', 'We sat by the river for a while.'],
+      ['gym', '健身房', 'Dad goes to the gym before work.']
+    ],
+    22: [
+      ['fancy', '華麗的；別緻的', 'She wore a fancy hat to the party.'],
+      ['agree', '持相同意見；贊同', 'I agree with your plan for the picnic.'],
+      ['decide', '決定', 'We need to decide which bus to take.'],
+      ['in person', '親自；當面', 'I want to thank our teacher in person.'],
+      ['interview', '採訪；訪談；面試', 'The singer gave an interview after the concert.']
+    ],
+    23: [
+      ['culture', '文化', 'Food can teach us about a different culture.'],
+      ['present', '禮物', 'I made a birthday present for Grandma.'],
+      ['major', '主要的；重要的；重大的', 'The storm caused a major traffic problem.'],
+      ['wedding', '婚禮；結婚慶典', 'We took many photos at my aunt\'s wedding.'],
+      ['useful', '實用的；有用的', 'This map is useful when we visit a new city.']
+    ],
+    24: [
+      ['miss', '想念；惦念', 'I miss my friends when I travel.'],
+      ['hike', '健行；徒步旅行', 'Our hike took us past a beautiful waterfall.'],
+      ['welcome', '不客氣', 'You are welcome. I am happy to help.'],
+      ['tricky', '困難的；棘手的', 'This puzzle has one tricky question.'],
+      ['death', '死；死亡', 'The death of the old tree made us sad.']
+    ],
+    25: [
+      ['fresh', '新鮮的；清新的', 'The bakery sells fresh bread every morning.'],
+      ['photo', '照片；相片', 'I keep a photo of my family on my desk.'],
+      ['farmer', '農場主人；農夫', 'The farmer planted beans near the river.'],
+      ['visitor', '遊客；參觀者', 'A visitor asked us where the museum was.'],
+      ['soil', '土；土壤', 'We put the little plant in some wet soil.']
+    ],
+    28: [
+      ['healthy', '健康的；強健的', 'Swimming helps us stay healthy.'],
+      ['book club', '讀書俱樂部', 'Our book club meets at the library on Fridays.'],
+      ['budget', '預算', 'We made a budget for our class party.'],
+      ['dollar', '元；美元', 'This pencil costs one dollar.'],
+      ['schedule', '計劃表；時程；進度表', 'The bus schedule is next to the door.']
+    ],
+    29: [
+      ['mitten', '手套；連指手套', 'I found a red mitten in the snow.'],
+      ['pocket', '口袋', 'My key is in the pocket of my coat.'],
+      ['frog', '青蛙', 'A green frog sat on a leaf beside the pond.'],
+      ['rabbit', '兔子', 'The rabbit is eating a leaf in the garden.'],
+      ['hop', '（小動物）蹬足跳', 'We watched the little rabbit hop over a branch.']
+    ],
+    30: [
+      ['crowded', '擁擠的', 'The crowded bus stopped outside our school.'],
+      ['wolf', '狼', 'A gray wolf stood on the snowy hill.'],
+      ['bear', '熊', 'We saw a bear near the forest.'],
+      ['tiny', '極小的', 'A tiny bird landed on the fence.'],
+      ['sneeze', '打噴嚏', 'Dust can make me sneeze.']
+    ],
+    31: [
+      ['time flies', '光陰似箭；時光飛逝', 'On holidays, time flies when we play games together.'],
+      ['in the blink of an eye', '一瞬間；眨眼的工夫', 'The little bird disappeared in the blink of an eye.'],
+      ['before you know it', '在你察覺之前；不知不覺間', 'The holidays will be here before you know it.'],
+      ['from time to time', '偶爾；有時', 'We visit that little bookstore from time to time.'],
+      ['make time', '挪出時間；空出時間', 'I try to make time for reading every day.']
     ]
   });
   const lessonFive = {
