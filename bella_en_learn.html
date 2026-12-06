@@ -2636,7 +2636,7 @@
 
     class SpellingApp {
       constructor() {
-        this.currentLevel = 'easy';
+        this.currentLevel = this.loadPreferredLevel();
         const initial = typeof BellaMonths !== 'undefined' ? BellaMonths.selectInitialLesson(monthBanks) : null;
         this.bank = initial?.bank || monthBanks.at(-1);
         this.allWords = [...this.bank.words];
@@ -2701,8 +2701,10 @@
           this.currentDay = initial?.word?.day || weeksConfig[0].days[0];
           this.restartStudy();
         });
+        levelSelect.value = this.currentLevel;
         levelSelect.addEventListener('change', () => {
           this.currentLevel = levelSelect.value;
+          this.savePreferredLevel(this.currentLevel);
           this.profiles = this.loadProfiles();
           this.restartStudy();
         });
@@ -2914,6 +2916,14 @@
         this.words = this.shuffleArray(this.words);
         this.currentIndex = 0;
         this.loadWord(0);
+      }
+
+      loadPreferredLevel() {
+        return localStorage.getItem('bella_preferred_level') === 'advanced' ? 'advanced' : 'easy';
+      }
+
+      savePreferredLevel(level) {
+        localStorage.setItem('bella_preferred_level', level);
       }
 
       loadProfiles() {
@@ -3135,7 +3145,10 @@
 
       setupMistakeBook() {
         const level = document.getElementById('mistake-level');
-        level.value = new URLSearchParams(location.search).get('level') === 'advanced' ? 'advanced' : 'easy';
+        const requestedLevel = new URLSearchParams(location.search).get('level');
+        level.value = requestedLevel === 'easy' || requestedLevel === 'advanced'
+          ? requestedLevel
+          : this.loadPreferredLevel();
         level.addEventListener('change', () => this.showMistakeBook());
         document.getElementById('start-mistake-practice').addEventListener('click', () => {
           const entries = this.getMistakeBookEntries();
@@ -3431,7 +3444,7 @@
         this.dom.wordPhonics.textContent = wordData.phonics || '';
         this.dom.wordHint.textContent = this.currentLevel === 'advanced' ? '聽發音、讀例句，自己拼出答案。' : (wordData.hint || '');
         this.dom.wordNoteBadge.textContent = this.bank.originalExamples ? '新編練習句' : '原有練習句';
-        const scope = this.inMistakeBook ? '錯題本練習' : this.isMistakeReview ? '單元錯題重做' : this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
+        const scope = this.inMistakeBook ? '錯題本練習' : this.isMistakeReview ? (this.currentIndex === 0 ? '單元已完成 · 本輪錯題重做' : '本輪錯題重做') : this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
         this.dom.wordCounter.textContent = `${scope} · 第 ${this.currentIndex + 1} / ${this.words.length} 題 · ${this.currentLevel === 'advanced' ? '自由拼寫' : '選字母'}`;
         this.dom.feedbackCard.classList.add('hidden');
 
@@ -3719,9 +3732,9 @@
         if (!this.inMistakeBook && !this.isMistakeReview && this.unitMistakes.size &&
             (this.currentDay === 'unlearned' ? !this.getFilteredWords().length : isLastWordOfDay)) {
           this.dom.feedbackEmoji.textContent = '🌟';
-          this.dom.feedbackTitle.textContent = '接著重做本單元的錯題';
-          this.dom.feedbackSubtitle.textContent = '錯過的單字會再練一次。';
-          this.dom.feedbackActionBtn.textContent = '開始錯題重做 ➡️';
+          this.dom.feedbackTitle.textContent = '這個單元已完成！';
+          this.dom.feedbackSubtitle.textContent = `接下來重做剛才答錯的 ${this.unitMistakes.size} 題。`;
+          this.dom.feedbackActionBtn.textContent = '開始複習本輪錯題 ➡️';
         } else if (isLastWordOfDay && (this.inMistakeBook || this.isMistakeReview)) {
           this.dom.feedbackEmoji.textContent = '🌟';
           this.dom.feedbackTitle.textContent = '這輪錯題練習完成！';

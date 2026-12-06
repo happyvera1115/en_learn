@@ -188,3 +188,14 @@ test('unit mistakes are replayed once before advancing', () => {
   app.handleNextWord();
   assert.equal(advanced, true);
 });
+
+test('Bella remembers the main practice mode across app instances', () => {
+  const storage = new Map();
+  const first = Object.create(appPrototype(storage));
+  assert.equal(first.loadPreferredLevel(), 'easy');
+  first.savePreferredLevel('advanced');
+  const reopened = Object.create(appPrototype(storage));
+  assert.equal(reopened.loadPreferredLevel(), 'advanced');
+  reopened.savePreferredLevel('easy');
+  assert.equal(first.loadPreferredLevel(), 'easy');
+});
