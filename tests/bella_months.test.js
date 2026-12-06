@@ -90,3 +90,39 @@ test('advanced progress cannot overwrite existing easy September progress', () =
   app.currentLevel = 'advanced';
   assert.equal(app.loadProfiles().Bella.stars, 1);
 });
+
+test('textbook lesson 5 is selectable with complete spelling prompts and keeps the dated default', () => {
+  const bank = data.banks.find(entry => entry.id === 'textbook-lesson-5');
+  assert.ok(bank);
+  assert.equal(bank.words.length, 47);
+  assert.equal(new Set(bank.words.map(word => word.id)).size, 47);
+  assert.deepEqual(bank.words.slice(0, 5).map(word => word.word), ['metro', 'lost', 'map', 'ask', 'Excuse me']);
+  for (const target of ['bike', 'bicycle', 'go sightseeing']) {
+    assert.ok(bank.words.some(word => word.word === target), target);
+  }
+  for (const word of bank.words) {
+    assert.ok(bank.weeks.find(week => week.id === word.week)?.days.includes(word.day));
+    assert.notEqual(word.sentence, word.sentenceComplete, word.word);
+    assert.ok(word.sentence.includes(word.clue), word.word);
+    assert.ok(data.answersMatch(word.word.toUpperCase(), word.word), word.word);
+  }
+  const today = new Date('2026-12-06T04:00:00Z');
+  assert.equal(data.selectInitialLesson([bank], today).word.word, 'metro');
+  assert.equal(data.selectInitialLesson(data.banks, today).bank.id, '2026-12');
+});
+
+test('December bank includes the 60 supplied words and selects the correct teaching date', () => {
+  const december = data.banks.find(bank => bank.id === '2026-12');
+  assert.ok(december);
+  const dates = [1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16].map(day => '12/' + day);
+  assert.deepEqual(december.words.map(word => word.date), dates.flatMap(date => Array(5).fill(date)));
+  assert.equal(new Set(december.words.map(word => word.id)).size, 60);
+  for (const entry of december.words) {
+    assert.ok(entry.sentence.includes(entry.clue), entry.word);
+    assert.equal(entry.sentence.replace(entry.clue, entry.word), entry.sentenceComplete, entry.word);
+  }
+  const pick = iso => data.selectInitialLesson(data.banks, new Date(iso)).word.date;
+  assert.equal(pick('2026-12-06T15:59:00Z'), '12/4');
+  assert.equal(pick('2026-12-06T16:00:00Z'), '12/7');
+  assert.equal(pick('2026-12-17T02:00:00Z'), '12/16');
+});

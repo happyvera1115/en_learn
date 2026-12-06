@@ -102,7 +102,7 @@
 
   <section class="w-full max-w-6xl mx-auto px-3 py-0.5 text-center text-sm flex-shrink-0">
     <div class="flex flex-wrap gap-2 justify-center items-center">
-      <label class="font-bold text-pink-800" for="month-select">月份
+      <label class="font-bold text-pink-800" for="month-select">題庫
         <select id="month-select" class="bg-white border border-pink-200 rounded-lg px-2 py-1"></select>
       </label>
       <label class="font-bold text-indigo-800" for="level-select">Level
@@ -323,7 +323,7 @@
     為 <span class="font-bold text-pink-600">Bella</span> 打造的每月英文單字練習 🎈
   </footer>
 
-  <script src="bella_months.js"></script>
+  <script src="bella_months.js?v=20261206"></script>
   <script>
     // ==========================================
     // 1. 單字題庫與週次資料庫 (100% 來自雜誌照片)
@@ -3254,7 +3254,7 @@
         this.dom.wordTranslation.textContent = wordData.translation;
         this.dom.wordPhonics.textContent = wordData.phonics || '';
         this.dom.wordHint.textContent = this.currentLevel === 'advanced' ? '聽發音、讀例句，自己拼出答案。' : (wordData.hint || '');
-        this.dom.wordNoteBadge.textContent = this.bank.id === '2026-11' ? '新編練習句' : '原有練習句';
+        this.dom.wordNoteBadge.textContent = this.bank.originalExamples ? '新編練習句' : '原有練習句';
         const scope = this.currentDay === 'review' ? '整週複習' : this.currentDay === 'unlearned' ? '尚未學過' : (wordData.dayLabel || '練習');
         this.dom.wordCounter.textContent = `${scope} · 第 ${this.currentIndex + 1} / ${this.words.length} 題 · ${this.currentLevel === 'advanced' ? '自由拼寫' : '選字母'}`;
         this.dom.feedbackCard.classList.add('hidden');

@@ -155,29 +155,33 @@
       ['scooter','機車；速克達','She wears a helmet when she rides her scooter.']
     ]
   };
-  const weeks = [];
-  const words = [];
-  for (const [date, entries] of Object.entries(lessons)) {
-    const dayNumber = Number(date);
-    const weekIndex = Math.floor((dayNumber - 2) / 7);
-    const week = weeks[weekIndex] ||= { id: `week${weekIndex + 1}`, name: '', icon: '📖', days: [], dateRange: '' };
-    const day = `day${week.days.length + 1}`;
-    week.days.push(day);
-    const weekday = '日一二三四五六'[new Date(Date.UTC(2026, 10, dayNumber)).getUTCDay()];
-    for (const [word, translation, sentenceComplete] of entries) {
-      const clue = word.replace(/[a-z]/gi, '_');
-      words.push({ id: `2026_11_${date}_${word.replaceAll(' ', '_')}`, word, translation,
-        sentenceComplete, sentence: sentenceComplete.replace(new RegExp(`\\b${word}\\b`, 'i'), clue), clue,
-        week: week.id, day, date: `11/${date}`, dayLabel: `11/${date} (${weekday})`,
-        note: `【2026 年 11 月 ${date} 日・新編練習句】`, hint: '依中文意思與例句，拼出單字或片語',
-        isProperNoun: ['Coke','America','God'].includes(word),
-        image: '' });
+  function buildMonthlyBank(year, month, firstDay, lessons) {
+    const weeks = [];
+    const words = [];
+    for (const [date, entries] of Object.entries(lessons)) {
+      const dayNumber = Number(date);
+      const weekIndex = Math.floor((dayNumber - firstDay) / 7);
+      const week = weeks[weekIndex] ||= { id: `week${weekIndex + 1}`, name: '', icon: '📖', days: [], dateRange: '' };
+      const day = `day${week.days.length + 1}`;
+      week.days.push(day);
+      const weekday = '日一二三四五六'[new Date(Date.UTC(year, month - 1, dayNumber)).getUTCDay()];
+      for (const [word, translation, sentenceComplete] of entries) {
+        const clue = word.replace(/[a-z]/gi, '_');
+        words.push({ id: `${year}_${month}_${date}_${word.replaceAll(' ', '_')}`, word, translation,
+          sentenceComplete, sentence: sentenceComplete.replace(new RegExp(`\\b${word}\\b`, 'i'), clue), clue,
+          week: week.id, day, date: `${month}/${date}`, dayLabel: `${month}/${date} (${weekday})`,
+          note: `【${year} 年 ${month} 月 ${date} 日・新編練習句】`, hint: '依中文意思與例句，拼出單字或片語',
+          isProperNoun: ['Coke','America','God','Christmas'].includes(word),
+          image: '' });
+      }
     }
-  }
-  for (const week of weeks) {
-    const dates = [...new Set(words.filter(w => w.week === week.id).map(w => w.date))];
-    week.dateRange = `${dates[0]} ~ ${dates.at(-1)} (共 ${dates.length} 天)`;
-    week.name = `第 ${week.id.slice(4)} 週 (${dates[0]}~${dates.at(-1)})`;
+    for (const week of weeks) {
+      const dates = [...new Set(words.filter(w => w.week === week.id).map(w => w.date))];
+      week.dateRange = `${dates[0]} ~ ${dates.at(-1)} (共 ${dates.length} 天)`;
+      week.name = `第 ${week.id.slice(4)} 週 (${dates[0]}~${dates.at(-1)})`;
+    }
+    return { id: `${year}-${String(month).padStart(2, "0")}`, label: `${year} 年 ${month} 月`, words, weeks,
+      source: `《大家說英語》${year} 年 ${month} 月號 Key Words；例句為新編練習句`, originalExamples: true };
   }
   function answersMatch(answer, target) {
     const normalize = s => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
@@ -203,9 +207,162 @@
     const available = lessons.filter(lesson => lesson.date <= today);
     return available.at(-1) || lessons[0] || {bank:banks.at(-1), word:banks.at(-1)?.words[0]};
   }
-  const november = { id: '2026-11', label: '2026 年 11 月', words, weeks,
-    source: '《大家說英語》2026 年 11 月號 Key Words；例句為新編練習句' };
-  const api = { november, banks: [november], answersMatch, hasVerifiedImage, selectInitialLesson };
+  const november = buildMonthlyBank(2026, 11, 2, lessons);
+  // Dates and headwords from the supplied December 2026 Key Words page.
+  const december = buildMonthlyBank(2026, 12, 1, {
+    1: [
+      ['train', '訓練', 'We train our puppy every morning.'],
+      ['command', '指示；命令', 'The dog knows the command for sitting down.'],
+      ['stay', '待著不動；留下', 'Please stay by the gate until I return.'],
+      ['treat', '零食；點心', 'I gave the puppy a small treat.'],
+      ['praise', '讚美', 'The class earned praise for helping clean the park.']
+    ],
+    2: [
+      ['trick', '把戲；技巧', 'My brother showed me a card trick.'],
+      ['energy', '精力；能量', 'I have more energy after a good sleep.'],
+      ['sound', '聽起來像；似乎', 'You sound happy on the phone.'],
+      ['besides', '除了……之外', 'What fruit do you like besides apples?'],
+      ['reward', '獎賞', 'We got a reward for finding the lost dog.']
+    ],
+    3: [
+      ['Christmas', '聖誕節', 'Our family bakes cookies for Christmas.'],
+      ['look forward to', '期待', 'I look forward to seeing you next week.'],
+      ['century', '世紀；一百年', 'This bridge is over a century old.'],
+      ['poor', '貧窮的；窮困的', 'The poor farmer could hardly pay for food.'],
+      ['window', '窗戶', 'Rain tapped against the window.']
+    ],
+    4: [
+      ['grow up', '長大；成長', 'What do you want to do when you grow up?'],
+      ['story', '故事', 'Dad told us a funny story after dinner.'],
+      ['coin', '硬幣', 'I found a coin under the chair.'],
+      ['kindness', '好意；仁慈', 'Her kindness made the new student feel welcome.'],
+      ['tradition', '傳統', 'Making dumplings together is a family tradition.']
+    ],
+    7: [
+      ['warm', '保暖的；溫暖的', 'This blanket keeps me warm at night.'],
+      ['coat', '大衣；外套', 'I hung my coat by the door.'],
+      ['glove', '手套', 'A red glove fell out of my bag.'],
+      ['boot', '靴子', 'Water got into my left boot.'],
+      ['closet', '衣櫃', 'My school uniform is in the closet.']
+    ],
+    8: [
+      ['sweater', '毛衣', 'Grandma made me a blue sweater.'],
+      ['size', '尺寸', 'What size are those shoes?'],
+      ['expensive', '昂貴的；高價的', 'That watch is too expensive for me.'],
+      ['sock', '襪子', 'I found one green sock under the bed.'],
+      ['pants', '褲子', 'He wore black pants to the concert.']
+    ],
+    9: [
+      ['quietly', '安靜地；輕聲地', 'We closed the door quietly.'],
+      ['top', '最佳的；最好的', 'She is one of the top runners at school.'],
+      ['reply', '回答', 'Can you reply to my email today?'],
+      ['upset', '難過的；沮喪的', 'He felt upset after losing his favorite toy.'],
+      ['toward', '朝；向', 'The cat ran toward the open door.']
+    ],
+    10: [
+      ['history', '歷史', 'We learned about the history of Taipei.'],
+      ['science', '科學', 'Our science class planted beans in cups.'],
+      ['object', '物品；物體', 'A shiny object caught my eye.'],
+      ['past', '過去；過去的事', 'These photos show life in the past.'],
+      ['child', '小孩；兒童', 'The child drew a picture of a turtle.']
+    ],
+    11: [
+      ['instant', '速食的；即溶的', 'Dad brought instant soup on our camping trip.'],
+      ['passenger', '乘客', 'A passenger left a bag on the train.'],
+      ['strange', '奇怪的；奇特的', 'We heard a strange noise in the attic.'],
+      ['toilet', '馬桶；廁所', 'The toilet will not flush.'],
+      ['hair', '頭髮；毛髮', 'She tied her hair back before the race.']
+    ],
+    14: [
+      ['put on', '穿；戴', 'Please put on your helmet before riding.'],
+      ['another', '再一個的；另一個', 'We need another chair for our guest.'],
+      ['pair', '一對；一雙', 'I bought a pair of brown boots.'],
+      ['step', '踏出；邁步', 'Please step back from the edge.'],
+      ['go to the bathroom', '上廁所', 'May I go to the bathroom before class?']
+    ],
+    15: [
+      ['nature', '大自然', 'We enjoy spending time in nature.'],
+      ['form', '形成', 'Ice can form on the road at night.'],
+      ['underground', '地下的', 'We parked in an underground garage.'],
+      ['surface', '表面', 'The leaf floated on the surface of the lake.'],
+      ['relax', '放鬆', 'I like to relax with a book after school.']
+    ],
+    16: [
+      ['trip', '旅行', 'Our class took a trip to the zoo.'],
+      ['pool', '水池；游泳池', 'The hotel has a small pool.'],
+      ['temperature', '溫度', 'The temperature dropped after sunset.'],
+      ['problem', '問題', 'Can you help me solve this math problem?'],
+      ['pain', '疼痛', 'I felt a sharp pain in my knee.']
+    ]
+  });
+  const lessonFive = {
+    id: 'textbook-lesson-5',
+    label: '英文第 5 課',
+    source: '使用者提供的第 5 課字彙照片',
+    originalExamples: true,
+    weeks: [{ id: 'week1', name: '第 5 課', icon: '📘', days: ['day1'] }],
+    words: [
+      ["metro", "捷運", "We rode the metro to the zoo."],
+      ["lost", "迷路的", "I was lost and could not find my hotel."],
+      ["map", "地圖", "Look at the map before we leave."],
+      ["ask", "請求；詢問", "You can ask a police officer for help."],
+      ["Excuse me", "（對不起）請問", "Excuse me, where is the restroom?"],
+      ["straight", "直地；直的", "Walk straight until you see the park."],
+      ["turn left", "向左轉", "Please turn left at the next light."],
+      ["along", "沿著", "We walked along the river."],
+      ["block", "街區", "The bakery is one block away."],
+      ["corner", "轉角；角落", "There is a small shop on the corner."],
+      ["across from", "在……的對面", "The park is across from the library."],
+      ["supermarket", "超市", "We buy milk at the supermarket."],
+      ["ground", "地面", "My keys fell to the ground."],
+      ["sir", "先生", "Can I help you, sir?"],
+      ["on foot", "步行", "I go to school on foot."],
+      ["take", "搭乘（交通工具）", "We take the bus to school."],
+      ["by", "搭乘；藉由……方式", "She goes to work by train."],
+      ["get off", "下（車、飛機等）", "We need to get off at the next stop."],
+      ["get", "到達", "What time will you get there?"],
+      ["right", "右邊（的）", "The store is on your right."],
+      ["ship", "輪船", "The ship carried cars across the sea."],
+      ["taxi", "計程車", "Dad called a taxi to the airport."],
+      ["bike", "單車；腳踏車", "My new bike has a blue seat."],
+      ["bicycle", "單車；腳踏車（bike 的同義詞）", "I parked my bicycle beside the gate."],
+      ["motorcycle", "機車；摩托車", "Her uncle rides a motorcycle to work."],
+      ["scooter", "機車；速克達", "Mom put on her helmet before riding her scooter."],
+      ["bank", "銀行；河岸", "Dad went to the bank to get some cash."],
+      ["fire station", "消防局", "We saw a red truck outside the fire station."],
+      ["toy", "玩具", "The child picked up a toy from the floor."],
+      ["post office", "郵局", "I mailed a letter at the post office."],
+      ["hospital", "醫院", "My aunt works at the hospital."],
+      ["pool", "水池", "The ducks swam in a small pool."],
+      ["go jogging", "慢跑", "I go jogging before breakfast."],
+      ["go sailing", "玩帆船；航行", "We can go sailing when the wind is right."],
+      ["go surfing", "衝浪", "They go surfing at this beach in summer."],
+      ["fly", "飛行；駕駛（飛機）", "The pilot can fly a small plane."],
+      ["bus stop", "公車站", "I waited at the bus stop after school."],
+      ["go biking", "騎單車", "Let us go biking by the river."],
+      ["go shopping", "購物", "We often go shopping on Saturday."],
+      ["hit", "碰撞；打擊", "The ball might hit the window."],
+      ["sound", "聲音", "I heard a strange sound in the kitchen."],
+      ["bell", "鐘；鈴", "The bell rings at the start of class."],
+      ["experience", "經歷；經驗", "My first camping trip was a fun experience."],
+      ["wonderful", "美好的", "We had a wonderful time at the beach."],
+      ["play", "戲劇", "Our class watched a play about a dragon."],
+      ["around", "大約", "The movie starts at around seven."],
+      ["go sightseeing", "觀光；遊覽（認識字彙）", "We plan to go sightseeing after lunch."]
+    ].map(([word, translation, sentenceComplete]) => {
+      const clue = word.replace(/[a-z]/gi, '_');
+      return {
+        id: `textbook_lesson_5_${word.toLowerCase().replaceAll(' ', '_')}`,
+        word, translation, sentenceComplete, clue,
+        sentence: sentenceComplete.replace(new RegExp(`\\b${word}\\b`, 'i'), clue),
+        week: 'week1', day: 'day1', dayLabel: '第 5 課字彙',
+        note: '【英文第 5 課・新編練習句】',
+        hint: '依中文意思與例句，拼出單字或片語',
+        image: ''
+      };
+    })
+  };
+  const api = { november, banks: [november, december, lessonFive], answersMatch, hasVerifiedImage, selectInitialLesson };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BellaMonths = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
