@@ -36,6 +36,31 @@ test('December includes all supplied remaining dates and usable sentence blanks'
   assert.equal(initial.word.date, '12/25');
 });
 
+test('textbook lessons 1–6 appear in order with usable spelling prompts', () => {
+  const banks = data.banks.filter(bank => bank.id.startsWith('textbook-lesson-'));
+  assert.deepEqual(banks.map(bank => bank.id), [1, 2, 3, 4, 5, 6].map(n => `textbook-lesson-${n}`));
+  assert.deepEqual(banks.map(bank => bank.words.length), [43, 52, 44, 44, 47, 50]);
+  assert.deepEqual(banks.map(bank => bank.weeks[0].days.map(day => bank.words.filter(word => word.day === day).length)),
+    [[10, 10, 10, 10, 3], [10, 10, 10, 10, 10, 2], [10, 10, 10, 10, 4],
+      [10, 10, 10, 10, 4], [10, 10, 10, 10, 7], [10, 10, 10, 10, 10]]);
+  for (const bank of banks) {
+    assert.deepEqual(bank.weeks[0].days.flatMap(day => bank.words.filter(word => word.day === day)), bank.words);
+  }
+  const lessonFive = banks[4];
+  const lastWord = lessonFive.words.at(-1);
+  assert.equal(lastWord.dayLabel, '第五課之五');
+  assert.equal(lastWord.id, 'textbook_lesson_5_go_sightseeing');
+  const words = banks.flatMap(bank => bank.words);
+  assert.equal(new Set(words.map(word => word.id)).size, words.length);
+  for (const word of words) {
+    assert.ok(word.translation && word.sentence.includes(word.clue), word.word);
+    assert.notEqual(word.sentence, word.sentenceComplete, word.word);
+  }
+  assert.ok(data.answersMatch('What’s up?', "What's up"));
+  assert.ok(data.answersMatch('Ms', 'Ms.'));
+  assert.ok(data.answersMatch('T-shirt', 'T-shirt'));
+});
+
 test('November bank covers all 21 teaching dates with unique questions and original blanks', () => {
   assert.ok(data.november, 'November bank must exist');
   const words = data.november.words;
@@ -77,16 +102,42 @@ test('initial lesson uses Taiwan today or nearest earlier teaching day', () => {
   assert.equal(pick('2026-11-01T02:00:00Z').word.date, '11/2');
 });
 
-function appPrototype(storage = new Map()) {
+function appPrototype(storage = new Map(), bank) {
   const html = fs.readFileSync(require.resolve('../bella_en_learn.html'), 'utf8');
   const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].at(-1)[1];
   const context = { BellaMonths: data, window: { addEventListener() {} },
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
-    document: { getElementById() { return { getContext() { return {}; } }; } } };
+    bank, document: {
+      getElementById() { return { getContext() { return {}; } }; },
+      createElement() { return { addEventListener() {} }; }
+    } };
   vm.createContext(context);
-  vm.runInContext(script + '\nthis.App = SpellingApp;', context);
+  vm.runInContext(script + '\nif (bank) weeksConfig = bank.weeks; this.App = SpellingApp;', context);
   return context.App.prototype;
 }
+
+test('saved textbook completions appear in the correct unit buttons', () => {
+  const bank = data.banks.find(entry => entry.id === 'textbook-lesson-5');
+  const storage = new Map([['bella_spelling_profile_v4', JSON.stringify({
+    Bella: { stars: 2, history: [], completed: {
+      textbook_lesson_5_metro: { times: 1 },
+      textbook_lesson_5_go_sightseeing: { times: 1 }
+    } }
+  })]]);
+  const app = Object.create(appPrototype(storage, bank));
+  app.currentLevel = 'easy';
+  app.currentUser = 'Bella';
+  app.currentWeek = 'week1';
+  app.currentDay = 'day1';
+  app.allWords = bank.words;
+  app.profiles = app.loadProfiles();
+  const buttons = [];
+  app.dom = { dayTabs: { appendChild: button => buttons.push(button.innerHTML) } };
+  app.renderDayTabs();
+  assert.match(buttons[0], /第五課之一.*\(1\/10\)/);
+  assert.match(buttons[1], /第五課之二.*\(0\/10\)/);
+  assert.match(buttons[4], /第五課之五.*\(1\/7\)/);
+});
 
 test('advanced free answers route to success or failure without tile completion', () => {
   const proto = appPrototype();
